@@ -25,6 +25,40 @@ http://localhost:8000/mcp
 
 Use this mode for agentic frameworks that connect to MCP servers by URL.
 
+You can choose a different HTTP port:
+
+```powershell
+python -m framework_mcp.server --port 8000
+```
+
+## Run Both HTTP Endpoints
+
+To launch the standard MCP server and the OpenAI-compatible `mcpo` endpoint
+together on different ports:
+
+```powershell
+python launch_servers.py --no-api-key
+```
+
+By default this starts:
+
+```text
+http://localhost:8000/mcp
+http://localhost:8001
+```
+
+OpenAPI docs for the `mcpo` endpoint are available at:
+
+```text
+http://localhost:8001/docs
+```
+
+You can override the ports:
+
+```powershell
+python launch_servers.py --mcp-port 8000 --openai-port 8001 --api-key top-secret
+```
+
 ## Run As OpenAPI
 
 For clients that expect OpenAI-compatible tool integrations through an OpenAPI

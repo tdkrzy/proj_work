@@ -1,0 +1,67 @@
+services:
+  framework-mcp:
+    build:
+      context: ..
+      dockerfile: containers/Dockerfile
+    image: framework-mcp:local
+    ports:
+      - "8000:8000"
+      - "8001:8001"
+
+  vllm-launcher:
+    image: vllm/vllm-openai:latest
+    environment:
+      VLLM_USE_V1: "0"
+    command:
+      - --model
+      - /model
+      - --served-model-name
+      - qwen3-4b
+      - --dtype
+      - half
+      - --max-model-len
+      - "4096"
+      - --max-num-seqs
+      - "1"
+      - --gpu-memory-utilization
+      - "0.80"
+      - --enforce-eager
+      - --enable-auto-tool-choice
+      - --tool-call-parser
+      - hermes
+    ipc: host
+    gpus: all
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - python3 -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"
+      interval: 10s
+      timeout: 5s
+      retries: 60
+      start_period: 30s
+    ports:
+      - "8043:8000"
+    volumes:
+      - C:/Users/tdkrz/models/qwen3-4b-awq:/model:ro
+
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:main
+    depends_on:
+      framework-mcp:
+        condition: service_started
+      vllm-launcher:
+        condition: service_healthy
+    environment:
+      ENABLE_PERSISTENT_CONFIG: "False"
+      ENABLE_OPENAI_API: "True"
+      OPENAI_API_BASE_URLS: "http://vllm-launcher:8000/v1"
+      OPENAI_API_KEYS: "local-vllm"
+      ENABLE_DIRECT_CONNECTIONS: "True"
+      TOOL_SERVER_CONNECTIONS: '[{"type":"openapi","url":"http://framework-mcp:8001","spec_type":"url","spec":"","path":"openapi.json","auth_type":"none","key":"","config":{"enable":true},"info":{"id":"framework-mcp","name":"Framework MCP","description":"Framework simulation tools exposed through mcpo."}}]'
+    ports:
+      - "3000:8080"
+    volumes:
+      - open-webui:/app/backend/data
+
+volumes:
+  open-webui:
